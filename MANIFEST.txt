@@ -1,0 +1,15 @@
+FridgeKit 1.0.0 — file manifest
+index.html            the whole app (single file)
+fridgekit-hero.webp   AI-generated fridge interior photo
+fridgekit-flatlay.webp AI-generated labelled-jars flat-lay
+favicon.svg           fridge-door mark
+404.html              not-found page
+robots.txt            crawler rules
+sitemap.xml           sitemap
+README.md             project readme
+STORAGE-GUIDE.md      storage table summary
+SAFETY.md             food-safety notes
+TWO-HOUR-RULE.md      the counter rule explained
+CHANGELOG.md          release notes
+CONTRIBUTING.md       how to contribute
+LICENSE               MIT
