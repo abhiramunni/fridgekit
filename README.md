@@ -76,3 +76,5 @@ When in doubt, throw it out.
 ## License
 
 MIT — see `LICENSE`.
+
+Accessibility: keyboard focus rings, aria labels on controls, prefers-reduced-motion respected, plain-language helpers throughout.
