@@ -11,3 +11,4 @@ Cooked food sitting at room temperature is in the bacterial danger zone
 
 FridgeKit's dial implements exactly this: limit = 1 hour above 32 °C,
 otherwise 2 hours; safe while time-out is at or under the limit.
+Shallow containers cool faster — portion big pots before refrigerating.
