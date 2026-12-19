@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FridgeKit — Know What's Still Good</title>
+<meta name="description" content="How long does food really keep in the fridge, freezer and pantry? Check 38 everyday foods, track your leftovers, and learn the two-hour rule. Free, no sign-up, works offline after first load.">
+<meta name="theme-color" content="#2b1a12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ivory:#faf3e7;--paper:#fffaf0;--ink:#2b1a12;--ink2:#5c4633;--muted:#8a7259;
+  --terra:#c0562f;--terra-d:#9c3f1f;--bronze:#b07d3c;--amber:#e0a458;--gold:#c99a3f;
+  --cream:#f3e6cf;--line:#e6d5b8;--ok:#7a7c2e;--warn:#c07a1e;--bad:#b03a2a;
+  --shadow:0 18px 44px rgba(74,44,18,.16);--r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--ivory);color:var(--ink);line-height:1.55;overflow-x:hidden}
+::selection{background:var(--amber);color:var(--ink)}
+:focus-visible{outline:3px solid var(--bronze);outline-offset:2px;border-radius:6px}
+h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+img{display:block;max-width:100%}
+
+/* ---------- cinematic intro ---------- */
+#intro{position:fixed;inset:0;z-index:90;background:radial-gradient(120% 90% at 50% 10%,#4a2c18 0%,#2b1a12 55%,#180d07 100%);color:var(--ivory);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;transition:opacity .6s ease,visibility .6s}
+#intro.hide{opacity:0;visibility:hidden;pointer-events:none}
+.introDoor{width:92px;height:128px;border:3px solid var(--amber);border-radius:14px;position:relative;overflow:hidden;animation:doorGlow 2.4s ease-in-out infinite}
+.introDoor::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffe9bd,#f3c877);transform-origin:left;animation:doorOpen 2.2s cubic-bezier(.6,0,.2,1) forwards}
+.introDoor::after{content:"";position:absolute;top:14px;right:12px;width:6px;height:34px;border-radius:3px;background:var(--ink);opacity:.55}
+@keyframes doorOpen{0%{transform:perspective(500px) rotateY(0)}55%{transform:perspective(500px) rotateY(-72deg)}100%{transform:perspective(500px) rotateY(-58deg)}}
+@keyframes doorGlow{0%,100%{box-shadow:0 0 0 rgba(224,164,88,0)}50%{box-shadow:0 0 54px rgba(224,164,88,.55)}}
+.introKick{letter-spacing:.34em;font-size:11px;font-weight:700;color:var(--amber);text-transform:uppercase;animation:rise .8s .15s both}
+#introTitle{font-size:clamp(44px,9vw,76px);font-weight:900;line-height:1;animation:rise .8s .3s both}
+.introSub{color:#e8d7ba;font-size:15px;animation:rise .8s .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.introBar{width:min(280px,70vw);height:5px;border-radius:3px;background:rgba(250,243,231,.22);overflow:hidden;margin-top:8px}
+.introBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--bronze),var(--amber));border-radius:3px;animation:fill 3.6s linear forwards}
+#intro.quick .introBar i{animation-duration:.8s}
+@keyframes fill{to{width:100%}}
+.introSkip{font-size:12px;color:#cbba97;letter-spacing:.08em}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}html{scroll-behavior:auto}}
+
+/* ---------- fridge-door shell ---------- */
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.door{position:sticky;top:0;height:100vh;background:linear-gradient(175deg,#3a2314,#2b1a12 60%,#211209);color:var(--ivory);padding:26px 20px;display:flex;flex-direction:column;gap:18px;border-right:6px solid #1a0e06}
+.door::after{content:"";position:absolute;top:90px;right:14px;width:7px;height:120px;border-radius:4px;background:linear-gradient(180deg,var(--amber),var(--bronze));opacity:.85}
+.brand{display:flex;align-items:center;gap:11px}
+.brandMark{width:42px;height:42px;border:2px solid var(--amber);border-radius:10px;position:relative;flex:none;background:linear-gradient(180deg,rgba(224,164,88,.25),rgba(224,164,88,.05))}
+.brandMark::before{content:"";position:absolute;left:0;right:0;top:13px;height:2px;background:var(--amber)}
+.brandMark::after{content:"";position:absolute;top:4px;right:5px;width:3px;height:7px;border-radius:2px;background:var(--amber);box-shadow:0 14px 0 var(--amber)}
+.brand b{font-family:Fraunces,serif;font-size:23px;letter-spacing:.01em}
+.brand small{display:block;color:#d9c39c;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.magnets{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.magnet{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--ivory);background:rgba(250,243,231,.07);border:1px solid rgba(250,243,231,.16);border-radius:12px;padding:11px 13px;font-weight:600;font-size:14px;transition:transform .2s,background .2s}
+.magnet:hover{background:rgba(250,243,231,.15);transform:translateX(4px) rotate(-.4deg)}
+.magnet .dot{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:800;color:#2b1a12;box-shadow:inset 0 -3px 5px rgba(0,0,0,.25),0 2px 5px rgba(0,0,0,.35)}
+.d1{background:#e0a458}.d2{background:#c0562f;color:#fff!important}.d3{background:#c99a3f}.d4{background:#e8d7ba}.d5{background:#b07d3c;color:#fff!important}
+.doorNote{margin-top:auto;background:#f7ecd2;color:#4a341f;border-radius:4px;padding:13px 14px;font-size:12.5px;transform:rotate(-1.6deg);box-shadow:0 8px 18px rgba(0,0,0,.35);position:relative}
+.doorNote::before{content:"";position:absolute;top:-9px;left:50%;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0b46a,var(--terra));box-shadow:0 2px 5px rgba(0,0,0,.4)}
+.doorNote b{font-family:Fraunces,serif}
+main{padding:0 clamp(16px,4vw,52px) 70px;max-width:1180px;width:100%;margin:0 auto}
+.shelf{padding:44px 0 8px;position:relative}
+.shelf::after{content:"";display:block;height:10px;margin-top:38px;border-radius:4px;background:linear-gradient(180deg,#e9dcc0,#cdb287);box-shadow:0 10px 18px rgba(74,44,18,.18)}
+.kick{letter-spacing:.3em;font-size:11px;font-weight:800;color:var(--terra);text-transform:uppercase}
+.shelf h2{font-size:clamp(28px,4.4vw,42px);font-weight:900;line-height:1.08;margin:8px 0 8px}
+.helper{color:var(--ink2);max-width:640px;font-size:15px}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center;padding-top:52px}
+.hero h1{font-size:clamp(38px,6vw,64px);font-weight:900;line-height:1.02;margin:10px 0 14px}
+.hero h1 em{font-style:normal;color:var(--terra)}
+.hero p.lead{color:var(--ink2);font-size:16.5px;max-width:520px}
+.heroPhoto{border-radius:22px;overflow:hidden;box-shadow:var(--shadow);position:relative;aspect-ratio:4/3}
+.heroPhoto img{width:100%;height:100%;object-fit:cover;animation:kenburns 22s ease-in-out infinite alternate}
+@keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.12) translate(-1.5%,1.5%)}}
+.heroPhoto figcaption{position:absolute;left:14px;bottom:14px;background:rgba(43,26,18,.82);color:var(--ivory);font-size:12px;padding:7px 12px;border-radius:999px;backdrop-filter:blur(4px)}
+.statRow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px;max-width:560px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 6px 16px rgba(74,44,18,.07)}
+.stat b{font-family:Fraunces,serif;font-size:30px;display:block;line-height:1}
+.stat span{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.stat.soon b{color:var(--warn)}.stat.past b{color:var(--bad)}
+.ctaRow{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.btn{border:none;border-radius:999px;padding:13px 22px;font-weight:700;font-size:14.5px;transition:transform .18s,box-shadow .18s;text-decoration:none;display:inline-block}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background:linear-gradient(135deg,var(--terra),var(--terra-d));color:#fff;box-shadow:0 10px 22px rgba(192,86,47,.35)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--bronze)}
+.btn.small{padding:8px 15px;font-size:13px}
+.btn.danger{background:transparent;border:2px solid var(--bad);color:var(--bad)}
+
+/* checker */
+.checker{display:grid;grid-template-columns:1.15fr .85fr;gap:26px;margin-top:26px;align-items:start}
+.searchBox{display:flex;align-items:center;gap:10px;background:var(--paper);border:2px solid var(--line);border-radius:999px;padding:6px 8px 6px 18px}
+.searchBox input{border:none;background:none;flex:1;font-size:15px;color:var(--ink);outline:none;min-width:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.chip{border:2px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 15px;font-weight:600;font-size:13px;color:var(--ink2);transition:all .18s}
+.chip:hover{border-color:var(--bronze)}
+.chip.on{background:var(--ink);color:var(--ivory);border-color:var(--ink)}
+.foodGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:11px}
+.food{background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:14px;text-align:left;transition:transform .18s,border-color .18s,box-shadow .18s}
+.food:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(74,44,18,.12)}
+.food.on{border-color:var(--terra);box-shadow:0 0 0 2px rgba(192,86,47,.25)}
+.food b{display:block;font-size:14.5px;line-height:1.3}
+.food small{color:var(--muted);font-size:12px;font-weight:600}
+.food .fridgeDays{margin-top:9px;display:inline-block;background:var(--cream);color:var(--terra-d);font-weight:800;font-size:12px;border-radius:999px;padding:3px 10px}
+.noFood{grid-column:1/-1;color:var(--muted);padding:22px;text-align:center;border:2px dashed var(--line);border-radius:16px}
+.detail{position:sticky;top:26px;background:linear-gradient(170deg,#fffaf0,#f7ecd2);border:1.5px solid var(--line);border-radius:22px;padding:24px;box-shadow:var(--shadow)}
+.detail .tag{display:inline-block;background:var(--terra);color:#fff;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;border-radius:999px;padding:4px 11px}
+.detail h3{font-size:28px;font-weight:900;margin:10px 0 4px;line-height:1.1}
+.detail .tip{color:var(--ink2);font-size:14px;margin:10px 0 16px}
+.placeRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.place{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}
+.place b{font-family:Fraunces,serif;font-size:21px;display:block;line-height:1.15}
+.place span{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.place.best{border-color:var(--bronze);background:#fdf3dc;box-shadow:inset 0 0 0 1px var(--bronze)}
+.detail .fine{font-size:12px;color:var(--muted);margin-top:14px}
+.detail .btn{width:100%;margin-top:16px;text-align:center}
+</style>
+</head>
+<body>
+<style>
+/* my fridge */
+.fridgeGrid{display:grid;grid-template-columns:1.15fr .85fr;gap:26px;margin-top:26px;align-items:start}
+.itemList{display:flex;flex-direction:column;gap:12px}
+.item{background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:15px 17px;display:grid;grid-template-columns:1fr auto;gap:6px 14px;transition:transform .18s}
+.item:hover{transform:translateX(3px)}
+.item b{font-size:15.5px}
+.item .meta{font-size:12.5px;color:var(--muted);font-weight:600}
+.pill{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 11px;height:fit-content;white-space:nowrap}
+.pill.fresh{background:#eef0d8;color:var(--ok)}
+.pill.soon{background:#fbeed3;color:var(--warn)}
+.pill.past{background:#f9ded8;color:var(--bad)}
+.bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--cream);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--amber));transition:width .6s ease}
+.bar i.soon{background:linear-gradient(90deg,var(--amber),var(--warn))}
+.bar i.past{background:linear-gradient(90deg,var(--terra),var(--bad))}
+.itemActions{grid-column:1/-1;display:flex;gap:8px}
+.mini{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.mini:hover{border-color:var(--bronze);color:var(--ink)}
+.emptyBox{border:2px dashed var(--line);border-radius:16px;padding:30px 22px;text-align:center;color:var(--muted)}
+.addCard{background:var(--paper);border:1.5px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 10px 26px rgba(74,44,18,.09)}
+.addCard h3{font-size:21px;font-weight:900;margin-bottom:4px}
+.addCard p{font-size:13px;color:var(--muted);margin-bottom:16px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);margin-bottom:6px}
+.field input,.field select{width:100%;border:2px solid var(--line);border-radius:12px;padding:11px 13px;font-size:14.5px;background:#fff;color:var(--ink)}
+.field input:focus,.field select:focus{border-color:var(--bronze);outline:none}
+.twoCol{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.addCard .btn{width:100%}
+.formMsg{font-size:13px;font-weight:600;margin-top:10px;min-height:18px}
+.formMsg.err{color:var(--bad)}.formMsg.ok{color:var(--ok)}
+
+/* danger zone */
+.dangerGrid{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:26px;align-items:start}
+.dialCard{background:linear-gradient(165deg,#3a2314,#2b1a12);color:var(--ivory);border-radius:22px;padding:26px;box-shadow:var(--shadow)}
+.dialCard h3{font-size:22px;font-weight:900}
+.dialCard p{color:#e0cda6;font-size:13.5px;margin:6px 0 18px}
+.sliderRow{margin-bottom:18px}
+.sliderRow label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:8px}
+.sliderRow output{color:var(--amber);font-family:Fraunces,serif;font-size:17px}
+input[type=range]{width:100%;accent-color:var(--amber);height:26px}
+.verdict{border-radius:16px;padding:16px 18px;font-size:14.5px;background:rgba(250,243,231,.09);border:1.5px solid rgba(250,243,231,.22)}
+.verdict b{font-family:Fraunces,serif;font-size:19px;display:block;margin-bottom:3px}
+.verdict.safe{border-color:#a9ad5e}.verdict.safe b{color:#d6d98a}
+.verdict.toss{border-color:#e07a5f}.verdict.toss b{color:#f2a58c}
+.tempTiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.temp{background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:17px}
+.temp b{font-family:Fraunces,serif;font-size:27px;display:block;line-height:1.1}
+.temp span{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--terra)}
+.temp p{font-size:13px;color:var(--ink2);margin-top:6px}
+.flatBand{margin-top:26px;border-radius:22px;overflow:hidden;position:relative;aspect-ratio:21/8;box-shadow:var(--shadow)}
+.flatBand img{width:100%;height:100%;object-fit:cover;animation:kenburns 26s ease-in-out infinite alternate}
+.flatBand .bandTxt{position:absolute;inset:auto 0 0 0;padding:44px 26px 20px;background:linear-gradient(transparent,rgba(43,26,18,.88));color:var(--ivory)}
+.flatBand .bandTxt b{font-family:Fraunces,serif;font-size:clamp(20px,3.4vw,30px);display:block}
+.flatBand .bandTxt span{font-size:13.5px;color:#ecdcc0}
+
+/* guides */
+.guideGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:26px}
+.guide{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;overflow:hidden}
+.guide button{width:100%;background:none;border:none;text-align:left;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.guide button b{font-family:Fraunces,serif;font-size:17.5px}
+.guide .chev{flex:none;width:26px;height:26px;border-radius:50%;background:var(--cream);display:grid;place-items:center;font-weight:800;color:var(--terra-d);transition:transform .3s}
+.guide.open .chev{transform:rotate(45deg)}
+.guide .body{max-height:0;overflow:hidden;transition:max-height .45s ease}
+.guide .body p{padding:0 20px 18px;font-size:14px;color:var(--ink2)}
+.foot{padding:36px 0 10px;text-align:center;color:var(--muted);font-size:13px}
+.foot .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--ink);color:var(--ivory);padding:13px 22px;border-radius:999px;font-weight:600;font-size:14px;z-index:80;transition:transform .4s cubic-bezier(.2,.9,.3,1.2);box-shadow:var(--shadow);max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.coach{position:fixed;inset:0;z-index:85;background:rgba(43,26,18,.55);display:none;align-items:flex-end;justify-content:center;padding:20px}
+.coach.show{display:flex}
+.coachCard{background:var(--paper);border-radius:22px;padding:26px;max-width:440px;width:100%;box-shadow:var(--shadow);animation:rise .45s both}
+.coachCard .step{font-size:11px;font-weight:800;letter-spacing:.22em;color:var(--terra);text-transform:uppercase}
+.coachCard h3{font-size:23px;font-weight:900;margin:7px 0 7px}
+.coachCard p{color:var(--ink2);font-size:14.5px}
+.coachBtns{display:flex;gap:10px;margin-top:20px}
+.coachBtns .btn{flex:1;text-align:center}
+@media(max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .door{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;padding:13px 16px;z-index:50;border-right:none;border-bottom:4px solid #1a0e06;gap:12px}
+  .door::after,.doorNote,.brand small{display:none}
+  .magnets{flex-direction:row;margin:0 0 0 auto;gap:6px}
+  .magnet{padding:8px 10px;font-size:12.5px}
+  .magnet .lbl{display:none}
+  .hero,.checker,.fridgeGrid,.dangerGrid{grid-template-columns:1fr}
+  .detail{position:static}
+  .flatBand{aspect-ratio:4/3}
+}
+@media(max-width:480px){.statRow{grid-template-columns:repeat(3,1fr)}.stat b{font-size:23px}.placeRow{grid-template-columns:repeat(3,1fr)}.twoCol{grid-template-columns:1fr 1fr}}
+</style>
+
+<div id="intro" role="button" aria-label="Skip intro" tabindex="0">
+  <div class="introDoor" aria-hidden="true"></div>
+  <div class="introKick">Open the door</div>
+  <div id="introTitle">FridgeKit</div>
+  <p class="introSub">Know what's still good — and what to toss.</p>
+  <div class="introBar"><i></i></div>
+  <div class="introSkip">Tap anywhere to skip</div>
+</div>
+
+<div class="shell">
+  <aside class="door">
+    <div class="brand"><div class="brandMark" aria-hidden="true"></div>
+      <div><b>FridgeKit</b><small>Still good?</small></div>
+    </div>
+    <nav class="magnets" aria-label="Sections">
+      <a class="magnet" href="#checker"><span class="dot d1">1</span><span class="lbl">Storage checker</span></a>
+      <a class="magnet" href="#myfridge"><span class="dot d2">2</span><span class="lbl">My fridge</span></a>
+      <a class="magnet" href="#danger"><span class="dot d3">3</span><span class="lbl">Two-hour rule</span></a>
+      <a class="magnet" href="#guides"><span class="dot d4">4</span><span class="lbl">Guides</span></a>
+    </nav>
+    <div class="doorNote"><b>Golden rule:</b> when in doubt, throw it out. No leftover is worth a bad stomach.</div>
+  </aside>
+
+  <main>
+    <section class="hero shelf" id="top">
+      <div>
+        <div class="kick">The fridge-door companion</div>
+        <h1>Know what's <em>still good.</em></h1>
+        <p class="lead">That curry from Tuesday. The milk you opened on Sunday. FridgeKit tells you how long 38 everyday foods really keep — and keeps a quiet eye on your leftovers so nothing turns into a science experiment.</p>
+        <div class="statRow">
+          <div class="stat"><b id="statTracked">0</b><span>ITEMS TRACKED</span></div>
+          <div class="stat soon"><b id="statSoon">0</b><span>USE SOON</span></div>
+          <div class="stat past"><b id="statPast">0</b><span>PAST ITS BEST</span></div>
+        </div>
+        <div class="ctaRow">
+          <a class="btn primary" href="#checker">Check a food</a>
+          <a class="btn ghost" href="#myfridge">See my fridge</a>
+        </div>
+      </div>
+      <figure class="heroPhoto">
+        <img class="heroImg" src="fridgekit-hero.webp" alt="A well-organised fridge with labelled jars, eggs, lemons and coriander" onerror="this.style.display='none'">
+        <figcaption>Label it, date it, eat it in time.</figcaption>
+      </figure>
+    </section>
+
+    <section class="shelf reveal" id="checker">
+      <div class="kick">Shelf one · Storage checker</div>
+      <h2>How long does it keep?</h2>
+      <p class="helper">Tap any food. You get honest, plain numbers for the fridge, freezer and pantry — the kind food-safety agencies publish, rounded to days you can plan around.</p>
+      <div class="checker">
+        <div>
+          <div class="searchBox">
+            <input id="foodSearch" type="search" placeholder="Search rice, milk, paneer, eggs…" aria-label="Search foods">
+          </div>
+          <div class="chips" id="catChips" role="group" aria-label="Food categories"></div>
+          <div class="foodGrid" id="foodGrid"></div>
+        </div>
+        <article class="detail" id="foodDetail" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <section class="shelf reveal" id="myfridge">
+      <div class="kick">Shelf two · My fridge</div>
+      <h2>Your leftovers, watched.</h2>
+      <p class="helper">Add what you stored and when. FridgeKit counts down the days and flags what needs eating first — first in, first out, no sniff-test roulette.</p>
+      <div class="fridgeGrid">
+        <div class="itemList" id="itemList"></div>
+        <form class="addCard" id="addForm">
+          <h3>Put something away</h3>
+          <p>Stored today? Leave the date as it is. The keep-days fill in from the checker when you pick a known food.</p>
+          <div class="field"><label for="fName">Food</label><input id="fName" list="foodNames" placeholder="e.g. Chicken curry" autocomplete="off"><datalist id="foodNames"></datalist></div>
+          <div class="twoCol">
+            <div class="field"><label for="fPlace">Where</label>
+              <select id="fPlace"><option value="fridge">Fridge</option><option value="freezer">Freezer</option><option value="pantry">Pantry</option></select></div>
+            <div class="field"><label for="fDays">Keeps (days)</label><input id="fDays" type="number" min="1" max="730" value="4"></div>
+          </div>
+          <div class="field"><label for="fDate">Stored on</label><input id="fDate" type="date"></div>
+          <button class="btn primary" type="submit" id="addBtn">Add to my fridge</button>
+          <div class="formMsg" id="formMsg" role="status"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="shelf reveal" id="danger">
+      <div class="kick">Shelf three · The two-hour rule</div>
+      <h2>Left out on the counter?</h2>
+      <p class="helper">Cooked food sitting at room temperature grows bacteria fast — and reheating does not always undo it. Slide to what actually happened and get a straight answer.</p>
+      <div class="dangerGrid">
+        <div class="dialCard">
+          <h3>How long was it out?</h3>
+          <p>Food-safety rule of thumb: refrigerate cooked food within 2 hours — within 1 hour if the room is above 32°C.</p>
+          <div class="sliderRow"><label for="hoursOut">Time on the counter <output id="hoursOutVal">1.5 hrs</output></label>
+            <input type="range" id="hoursOut" min="0" max="8" step="0.5" value="1.5"></div>
+          <div class="sliderRow"><label for="roomTemp">Room temperature <output id="roomTempVal">28°C</output></label>
+            <input type="range" id="roomTemp" min="18" max="42" step="1" value="28"></div>
+          <div class="verdict" id="dangerVerdict" aria-live="polite"></div>
+        </div>
+        <div class="tempTiles">
+          <div class="temp"><span>Fridge</span><b>4°C or below</b><p>Colder slows bacteria right down. Keep milk and curd at the back, not the door — the door is the warmest spot.</p></div>
+          <div class="temp"><span>Freezer</span><b>−18°C</b><p>Freezing pauses bacteria; it does not kill them. Thaw in the fridge, not on the counter.</p></div>
+          <div class="temp"><span>Danger zone</span><b>5–60°C</b><p>Bacteria multiply fastest in this band. Cooked food should pass through it quickly, both ways.</p></div>
+          <div class="temp"><span>Reheat</span><b>75°C, once</b><p>Reheat leftovers until steaming hot all the way through — and only reheat them once.</p></div>
+        </div>
+      </div>
+      <figure class="flatBand">
+        <img class="flatImg" src="fridgekit-flatlay.webp" alt="Glass jars of prepared food with blank kraft labels beside fresh vegetables" loading="lazy" onerror="this.style.display='none'">
+        <div class="bandTxt"><b>The Sunday habit that saves the week</b><span>Ten minutes of labelling jars on Sunday beats five days of guessing.</span></div>
+      </figure>
+    </section>
+
+    <section class="shelf reveal" id="guides">
+      <div class="kick">Shelf four · Guides</div>
+      <h2>Small habits, less waste.</h2>
+      <p class="helper">Six short, plain-language guides. Tap one to open it.</p>
+      <div class="guideGrid" id="guideGrid"></div>
+    </section>
+
+    <footer class="foot">
+      <div class="row">
+        <button class="btn ghost small" id="copyBtn" type="button">Copy my fridge list</button>
+        <button class="btn ghost small" id="samplesBtn" type="button">Remove samples</button>
+        <button class="btn danger small" id="eraseBtn" type="button">Erase everything</button>
+      </div>
+      <p>FridgeKit keeps everything on this device only — no account, no uploads.<br>
+      Storage times are indicative, in line with public food-safety guidance. They assume a fridge at 4°C or below and food stored promptly in clean, sealed containers. Your nose and eyes still get the final vote.</p>
+    </footer>
+  </main>
+</div>
+
+<div class="coach" id="coach" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
+  <div class="coachCard">
+    <div class="step" id="coachStep">Step 1 of 3</div>
+    <h3 id="coachTitle"></h3>
+    <p id="coachBody"></p>
+    <div class="coachBtns">
+      <button class="btn ghost" id="coachSkip" type="button">Skip tour</button>
+      <button class="btn primary" id="coachNext" type="button">Next</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+/* name, category, fridge days, freezer days, pantry/counter days, tip. null = do not store there. */
+var FOODS=[
+["Cooked rice","Cooked",4,45,null,"Cool it fast in a shallow box — rice left warm on the counter is a classic cause of food poisoning."],
+["Cooked dal & curry","Cooked",4,90,null,"Reheat only the portion you will eat, until it bubbles. The rest stays safe in the fridge."],
+["Cooked chicken","Cooked",4,120,null,"Keep it in its gravy or a sealed box so it does not dry out. Reheat until steaming right through."],
+["Boiled eggs","Cooked",7,null,null,"Peeled or unpeeled, keep them covered in the fridge. A grey-green yolk ring is harmless; a sulphur smell is not."],
+["Leftover pizza","Cooked",4,60,null,"Reheat in a dry pan with a lid for a crisp base. Four days is the limit, however good it looks."],
+["Cooked pasta","Cooked",5,60,null,"Toss with a spoon of oil before storing so it does not set into one solid block."],
+["Soup & rasam","Cooked",4,90,null,"Freeze in single portions. Rasam with tomato keeps its bite better than coconut-based soups."],
+["Idli & dosa batter","Cooked",4,30,null,"Batter keeps fermenting slowly in the fridge and turns sour. Stir, and use the oldest batter first."],
+["Milk (opened)","Dairy & eggs",6,90,null,"Store at the back of the fridge, not the door. Sour smell or lumps when heated means it is done."],
+["Curd & yoghurt","Dairy & eggs",10,30,null,"A little whey on top is normal — stir it back in. Pink or fuzzy patches mean throw it away."],
+["Paneer","Dairy & eggs",5,90,null,"Keep it submerged in clean water in a sealed box and change the water daily. Slimy or sour means toss it."],
+["Butter","Dairy & eggs",60,270,null,"Salted butter keeps longer than unsalted. Freeze what you will not use within two months."],
+["Hard cheese","Dairy & eggs",30,180,null,"Wrap in paper, then a loose bag, so it can breathe. Cut mould off hard cheese with a 2 cm margin."],
+["Soft cheese","Dairy & eggs",7,90,null,"Soft cheese and mould are not friends — if you see any, throw the whole piece away."],
+["Eggs in shell","Dairy & eggs",21,null,null,"Keep them in their box, pointed end down. The float test only tells you age, not safety."],
+["Raw chicken","Meat & fish",2,270,null,"Two days maximum in the fridge, on the bottom shelf so nothing drips onto other food."],
+["Raw fish","Meat & fish",2,90,null,"Fish is the most perishable thing in the fridge. Buy it the day you cook it when you can."],
+["Minced meat","Meat & fish",2,120,null,"Mince has far more surface for bacteria than a whole piece. Cook or freeze it within two days."],
+["Raw prawns","Meat & fish",2,90,null,"An ammonia smell means they are past it, whatever the date says."],
+["Leafy greens","Produce",4,null,null,"Wash, dry well, and store with a dry cloth or paper towel to soak up moisture."],
+["Coriander & herbs","Produce",5,60,null,"Stand stems in a jar of water like flowers, loosely covered. Chopped herbs freeze well in oil."],
+["Tomatoes","Produce",7,null,5,"Counter tomatoes taste better; fridge tomatoes last longer. Ripen on the counter, then refrigerate."],
+["Carrots","Produce",21,270,null,"Cut the tops off and keep them dry in a sealed box. Limp carrots revive in cold water."],
+["Cucumber","Produce",7,null,null,"Keep it dry and away from tomatoes and bananas, which make it spoil faster."],
+["Capsicum","Produce",7,180,null,"Whole peppers keep a week. Sliced peppers freeze well for cooking, though they lose their crunch."],
+["Mushrooms","Produce",5,90,null,"Store in a paper bag, never sealed plastic — trapped moisture turns them slimy."],
+["Lemons","Produce",21,null,7,"A sealed box in the fridge triples their life versus the fruit bowl."],
+["Apples","Produce",30,null,7,"Apples release a gas that ripens everything near them. Give them their own drawer or box."],
+["Bananas","Produce",null,null,5,"The fridge turns skins black (the fruit inside is fine for a day or two). Freeze peeled bananas for smoothies."],
+["Onions","Produce",null,null,30,"Cool, dry and airy — and away from potatoes, which make onions sprout and soften."],
+["Potatoes","Produce",null,null,30,"Never the fridge: cold turns potato starch to sugar. A dark, airy basket is perfect. Green patches get cut away."],
+["Ginger","Produce",21,180,null,"Freeze the whole knob and grate it straight from frozen — no peeling, no waste."],
+["Garlic","Produce",null,null,60,"Whole bulbs keep for months in an airy basket. Peeled cloves, though, belong in the fridge for a week at most."],
+["Bread","Pantry",7,90,5,"The fridge dries bread out fast. The freezer is bread's best friend — toast slices straight from frozen."],
+["Jam (opened)","Pantry",180,null,null,"Always a clean, dry spoon. One buttery knife can seed mould through the whole jar."],
+["Mayonnaise (opened)","Pantry",60,null,null,"Once opened it must live in the fridge. Two months, then let it go."],
+["Pickles (opened)","Pantry",365,null,null,"Keep the pieces under the oil or brine and use a dry spoon. Achar is forgiving, but not immortal."],
+["Grated coconut","Pantry",3,60,null,"Fresh coconut turns quickly. Freeze it in small packs and it is ready for chutneys and thoran anytime."]
+];
+var CATS=["All","Cooked","Dairy & eggs","Meat & fish","Produce","Pantry"];
+var GUIDES=[
+["First in, first out","The oldest food gets eaten first — every time. When you put new shopping away, move older jars to the front and new ones to the back. This one habit prevents most fridge waste."],
+["Label and date everything","A strip of tape and a pen beat memory. Write what it is and the day you stored it. Future you, staring into the fridge at 9 pm, will be grateful."],
+["Cool it fast, then refrigerate","Do not leave a hot pot out to 'cool down first' for hours. Spread food in a shallow container, let the steam settle for 20–30 minutes, then refrigerate within two hours of cooking."],
+["The door is the warmest shelf","Every opening warms the door racks. Milk, curd and eggs belong at the back of a main shelf. The door is for pickles, sauces and jam — the forgiving things."],
+["Reheat once, reheat hot","Leftovers get one reheat, until steaming hot all the way through (about 75°C). Take out only the portion you will eat and leave the rest cold."],
+["When in doubt, throw it out","Dates and day-counts are guides, not guarantees. Slimy, fuzzy, pink, or smelling wrong means it goes — even if the calendar says otherwise. No leftover is worth a night of regret."]
+];
+var COACH=[
+["Check before you guess","Tap any food in the checker to see how long it keeps in the fridge, freezer and pantry — in plain days."],
+["Track your leftovers","Add what you stored and when. FridgeKit counts down and flags what to eat first."],
+["Mind the two-hour rule","Cooked food left on the counter has a deadline. Slide the dials to get a straight keep-or-toss answer."]
+];
+
+var KEY="fridgekit_v1";
+function todayStr(d){d=d||new Date();var m=String(d.getMonth()+1),day=String(d.getDate());return d.getFullYear()+"-"+(m.length<2?"0":"")+m+"-"+(day.length<2?"0":"")+day}
+function offsetStr(n){var d=new Date();d.setDate(d.getDate()+n);return todayStr(d)}
+function parseDay(s){var p=String(s).split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function elapsedDays(stored){return Math.round((parseDay(todayStr())-parseDay(stored))/86400000)}
+function daysLeft(item){return item.days-elapsedDays(item.stored)}
+function statusFor(item){var l=daysLeft(item);return l<0?"past":(l<=1?"soon":"fresh")}
+function dangerVerdict(hours,tempC){var limit=tempC>32?1:2;return{safe:hours<=limit,limit:limit}}
+function fmtDays(d){
+  if(d===null||d===undefined)return"Don't";
+  if(d>=365)return"1 yr";
+  if(d>=90)return"~"+Math.round(d/30)+" mo";
+  if(d>=21)return d+" days";
+  return d+(d===1?" day":" days");
+}
+function bestPlace(food){
+  var places=[["fridge",food[2]],["freezer",food[3]],["pantry",food[4]]],best=null;
+  places.forEach(function(p){if(p[1]!==null&&(!best||p[1]>best[1]))best=p});
+  return best;
+}
+function seedItems(){
+  return[
+    {id:"s1",name:"Chicken curry",place:"fridge",days:4,stored:offsetStr(-3),sample:true},
+    {id:"s2",name:"Cooked rice",place:"fridge",days:4,stored:offsetStr(-1),sample:true},
+    {id:"s3",name:"Milk (opened)",place:"fridge",days:6,stored:offsetStr(-6),sample:true},
+    {id:"s4",name:"Leafy greens",place:"fridge",days:4,stored:offsetStr(-6),sample:true},
+    {id:"s5",name:"Paneer",place:"fridge",days:5,stored:offsetStr(-1),sample:true},
+    {id:"s6",name:"Grated coconut",place:"freezer",days:60,stored:offsetStr(-20),sample:true}
+  ];
+}
+var state;
+try{state=JSON.parse(localStorage.getItem(KEY))||null}catch(e){state=null}
+if(!state||!Array.isArray(state.items)){state={items:seedItems(),seen:false,coachDone:false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+save();
+
+var toastTimer=null;
+function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600)}
+
+/* ---------- checker ---------- */
+var activeCat="All",selected=FOODS[0];
+function renderChips(){
+  $("#catChips").innerHTML=CATS.map(function(c){
+    return '<button type="button" class="chip'+(c===activeCat?" on":"")+'" data-cat="'+esc(c)+'">'+esc(c)+"</button>";
+  }).join("");
+}
+function renderFoods(){
+  var q=$("#foodSearch").value.trim().toLowerCase();
+  var list=FOODS.filter(function(f){
+    return (activeCat==="All"||f[1]===activeCat)&&(!q||f[0].toLowerCase().indexOf(q)>-1);
+  });
+  $("#foodGrid").innerHTML=list.length?list.map(function(f){
+    var i=FOODS.indexOf(f);
+    return '<button type="button" class="food'+(f===selected?" on":"")+'" data-food="'+i+'"><b>'+esc(f[0])+"</b><small>"+esc(f[1])+'</small><br><span class="fridgeDays">Fridge: '+fmtDays(f[2])+"</span></button>";
+  }).join(""):'<div class="noFood">No food matches that search yet. Try “rice”, “milk” or “paneer”.</div>';
+}
+function renderDetail(){
+  var f=selected,best=bestPlace(f);
+  var places=[["Fridge",f[2],"fridge"],["Freezer",f[3],"freezer"],["Pantry",f[4],"pantry"]];
+  $("#foodDetail").innerHTML=
+    '<span class="tag">'+esc(f[1])+"</span><h3>"+esc(f[0])+"</h3>"+
+    '<p class="tip">'+esc(f[5])+"</p>"+
+    '<div class="placeRow">'+places.map(function(p){
+      return '<div class="place'+(best&&best[0]===p[2]?" best":"")+'"><b>'+fmtDays(p[1])+"</b><span>"+p[0]+"</span></div>";
+    }).join("")+"</div>"+
+    '<p class="fine">Best spot: <b>'+(best?best[0]:"—")+"</b>. Times assume 4°C or below and a sealed container. When in doubt, throw it out.</p>"+
+    '<button type="button" class="btn primary" id="detailAdd">I just stored this — track it</button>';
+  $("#detailAdd").addEventListener("click",function(){
+    if(!best)return;
+    state.items.unshift({id:"i"+Date.now(),name:f[0],place:best[0],days:best[1],stored:todayStr(),sample:false});
+    save();renderItems();toast(f[0]+" added to your "+best[0]+" — good for "+fmtDays(best[1])+".");
+    var el=$("#myfridge");if(el&&el.scrollIntoView)try{el.scrollIntoView({behavior:"smooth"})}catch(e){}
+  });
+}
+
+/* ---------- my fridge ---------- */
+function statusLabel(item){
+  var l=daysLeft(item);
+  if(l<0)return"Past its best";
+  if(l===0)return"Last day";
+  if(l===1)return"Use by tomorrow";
+  return l+" days left";
+}
+function renderItems(){
+  var items=state.items.slice().sort(function(a,b){return daysLeft(a)-daysLeft(b)});
+  var soon=0,past=0;
+  state.items.forEach(function(it){var s=statusFor(it);if(s==="soon")soon++;if(s==="past")past++});
+  $("#statTracked").textContent=state.items.length;
+  $("#statSoon").textContent=soon;
+  $("#statPast").textContent=past;
+  if(!items.length){
+    $("#itemList").innerHTML='<div class="emptyBox"><b>Your fridge list is empty.</b><br>Add the first thing you put away using the form — future you will thank present you.</div>';
+    return;
+  }
+  $("#itemList").innerHTML=items.map(function(it){
+    var s=statusFor(it),used=elapsedDays(it.stored);
+    var pct=Math.max(0,Math.min(100,Math.round(used/it.days*100)));
+    return '<div class="item" data-id="'+esc(it.id)+'"><div><b>'+esc(it.name)+'</b><div class="meta">'+
+      esc(it.place.charAt(0).toUpperCase()+it.place.slice(1))+" · stored "+esc(it.stored)+" · keeps "+fmtDays(it.days)+
+      (it.sample?" · sample":"")+'</div></div><span class="pill '+s+'">'+statusLabel(it)+'</span>'+
+      '<div class="bar"><i class="'+s+'" style="width:'+pct+'%"></i></div>'+
+      '<div class="itemActions"><button type="button" class="mini" data-act="eat">Eaten</button>'+
+      '<button type="button" class="mini" data-act="toss">Tossed</button></div></div>';
+  }).join("");
+}
+$("#itemList").addEventListener("click",function(e){
+  var btn=e.target.closest?e.target.closest("[data-act]"):null;
+  if(!btn)return;
+  var card=btn.closest(".item"),id=card.getAttribute("data-id");
+  var it=state.items.filter(function(x){return x.id===id})[0];
+  state.items=state.items.filter(function(x){return x.id!==id});
+  save();renderItems();
+  toast(btn.getAttribute("data-act")==="eat"?(it?it.name:"Item")+" eaten — nicely saved from the bin.":(it?it.name:"Item")+" tossed. No judgement; label the next one.");
+});
+
+/* add form */
+function matchFood(name){
+  name=name.trim().toLowerCase();
+  for(var i=0;i<FOODS.length;i++)if(FOODS[i][0].toLowerCase()===name)return FOODS[i];
+  return null;
+}
+function autofillDays(){
+  var f=matchFood($("#fName").value);if(!f)return;
+  var place=$("#fPlace").value;
+  var d=place==="fridge"?f[2]:(place==="freezer"?f[3]:f[4]);
+  if(d!==null)$("#fDays").value=d;
+}
+$("#fName").addEventListener("input",autofillDays);
+$("#fPlace").addEventListener("change",autofillDays);
+$("#addForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var name=$("#fName").value.trim(),days=parseInt($("#fDays").value,10),date=$("#fDate").value||todayStr();
+  var msg=$("#formMsg");
+  if(!name){msg.textContent="Give it a name first — “that box” helps nobody.";msg.className="formMsg err";return}
+  if(!days||days<1||days>730){msg.textContent="Keep-days should be between 1 and 730.";msg.className="formMsg err";return}
+  if(parseDay(date)>parseDay(todayStr())){msg.textContent="That date is in the future — pick the day you stored it.";msg.className="formMsg err";return}
+  state.items.unshift({id:"i"+Date.now(),name:name,place:$("#fPlace").value,days:days,stored:date,sample:false});
+  save();renderItems();
+  msg.textContent=name+" is on the list. Eat it within "+fmtDays(days)+".";msg.className="formMsg ok";
+  $("#fName").value="";toast(name+" added to your fridge list.");
+});
+
+/* ---------- danger zone ---------- */
+function renderDanger(){
+  var hours=parseFloat($("#hoursOut").value),temp=parseInt($("#roomTemp").value,10);
+  $("#hoursOutVal").textContent=hours+(hours===1?" hr":" hrs");
+  $("#roomTempVal").textContent=temp+"°C";
+  var v=dangerVerdict(hours,temp),box=$("#dangerVerdict");
+  box.className="verdict "+(v.safe?"safe":"toss");
+  box.innerHTML=v.safe
+    ?"<b>Still fine — refrigerate it now.</b>At "+temp+"°C you have up to "+v.limit+(v.limit===1?" hour":" hours")+". Get it into a shallow, sealed box and into the fridge."
+    :"<b>Toss it. Seriously.</b>At "+temp+"°C the limit is "+v.limit+(v.limit===1?" hour":" hours")+" and it has been out "+hours+". Reheating cannot undo every toxin bacteria leave behind.";
+}
+$("#hoursOut").addEventListener("input",renderDanger);
+$("#roomTemp").addEventListener("input",renderDanger);
+
+/* ---------- guides ---------- */
+$("#guideGrid").innerHTML=GUIDES.map(function(g,i){
+  return '<div class="guide"><button type="button" data-guide="'+i+'" aria-expanded="false"><b>'+esc(g[0])+'</b><span class="chev">+</span></button><div class="body"><p>'+esc(g[1])+"</p></div></div>";
+}).join("");
+$("#guideGrid").addEventListener("click",function(e){
+  var btn=e.target.closest?e.target.closest("[data-guide]"):null;
+  if(!btn)return;
+  var card=btn.parentElement,body=card.querySelector(".body"),open=card.classList.toggle("open");
+  btn.setAttribute("aria-expanded",open?"true":"false");
+  body.style.maxHeight=open?body.scrollHeight+"px":"0";
+});
+
+/* ---------- footer actions ---------- */
+function summaryText(){
+  if(!state.items.length)return"FridgeKit: my fridge list is empty.";
+  var lines=state.items.slice().sort(function(a,b){return daysLeft(a)-daysLeft(b)}).map(function(it){
+    return"- "+it.name+" ("+it.place+", stored "+it.stored+") — "+statusLabel(it).toLowerCase();
+  });
+  return"My fridge, via FridgeKit:\n"+lines.join("\n");
+}
+$("#copyBtn").addEventListener("click",function(){
+  var text=summaryText();
+  function done(){toast("Fridge list copied — paste it anywhere.")}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback()})}
+  else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy")}catch(e){}document.body.removeChild(ta);done();
+  }
+});
+$("#samplesBtn").addEventListener("click",function(){
+  var before=state.items.length;
+  state.items=state.items.filter(function(it){return!it.sample});
+  save();renderItems();
+  toast(before===state.items.length?"No samples left — this fridge is all yours.":"Samples removed. Your own items stayed put.");
+});
+var eraseArmed=false,eraseTimer=null;
+$("#eraseBtn").addEventListener("click",function(){
+  if(!eraseArmed){
+    eraseArmed=true;this.textContent="Tap again to erase all";
+    var btn=this;eraseTimer=setTimeout(function(){eraseArmed=false;btn.textContent="Erase everything"},3500);
+    return;
+  }
+  clearTimeout(eraseTimer);eraseArmed=false;this.textContent="Erase everything";
+  state.items=[];save();renderItems();toast("Everything erased. A clean, empty fridge.");
+});
+
+/* ---------- checker events ---------- */
+$("#catChips").addEventListener("click",function(e){
+  var btn=e.target.closest?e.target.closest("[data-cat]"):null;
+  if(!btn)return;activeCat=btn.getAttribute("data-cat");renderChips();renderFoods();
+});
+$("#foodSearch").addEventListener("input",renderFoods);
+$("#foodGrid").addEventListener("click",function(e){
+  var btn=e.target.closest?e.target.closest("[data-food]"):null;
+  if(!btn)return;selected=FOODS[+btn.getAttribute("data-food")];renderFoods();renderDetail();
+});
+
+/* ---------- coach ---------- */
+var coachIdx=0;
+function showCoach(){
+  if(state.coachDone)return;
+  coachIdx=0;renderCoach();$("#coach").classList.add("show");
+}
+function renderCoach(){
+  $("#coachStep").textContent="Step "+(coachIdx+1)+" of "+COACH.length;
+  $("#coachTitle").textContent=COACH[coachIdx][0];
+  $("#coachBody").textContent=COACH[coachIdx][1];
+  $("#coachNext").textContent=coachIdx===COACH.length-1?"Start checking":"Next";
+}
+function endCoach(){state.coachDone=true;save();$("#coach").classList.remove("show")}
+$("#coachNext").addEventListener("click",function(){
+  if(coachIdx<COACH.length-1){coachIdx++;renderCoach()}else endCoach();
+});
+$("#coachSkip").addEventListener("click",endCoach);
+
+/* ---------- intro + reveal ---------- */
+var intro=$("#intro"),quick=!!state.seen;
+if(quick)intro.classList.add("quick");
+var introDone=false;
+function hideIntro(){
+  if(introDone)return;introDone=true;
+  intro.classList.add("hide");state.seen=true;save();
+  setTimeout(showCoach,450);
+}
+intro.addEventListener("click",hideIntro);
+intro.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" ")hideIntro()});
+setTimeout(hideIntro,quick?950:3900);
+if("IntersectionObserver" in window){
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target)}});
+  },{threshold:.08});
+  $$(".reveal").forEach(function(el){io.observe(el)});
+}else{$$(".reveal").forEach(function(el){el.classList.add("in")})}
+
+/* ---------- init ---------- */
+$("#foodNames").innerHTML=FOODS.map(function(f){return'<option value="'+esc(f[0])+'">'}).join("");
+$("#fDate").value=todayStr();
+renderChips();renderFoods();renderDetail();renderItems();renderDanger();
+
+window.FridgeKit={FOODS:FOODS,GUIDES:GUIDES,daysLeft:daysLeft,statusFor:statusFor,
+  dangerVerdict:dangerVerdict,fmtDays:fmtDays,bestPlace:bestPlace,summaryText:summaryText,
+  getState:function(){return state}};
+})();
+</script>
+</body>
+</html>
