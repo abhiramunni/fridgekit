@@ -22,3 +22,4 @@ and clean sealed containers. The app carries the full 38-food table with tips.
 | Grated coconut | 3 days | 60 days | — |
 
 When in doubt, throw it out.
+Full table with tips lives in the app's checker shelf.
