@@ -13,3 +13,4 @@ TWO-HOUR-RULE.md      the counter rule explained
 CHANGELOG.md          release notes
 CONTRIBUTING.md       how to contribute
 LICENSE               MIT
+.nojekyll             GitHub Pages: serve files as-is
