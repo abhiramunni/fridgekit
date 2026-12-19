@@ -9,3 +9,4 @@
 - Freezing pauses bacteria; it does not kill them. Thaw in the fridge.
 - Day-counts are guides, not guarantees. Slimy, fuzzy, pink or off-smelling
   food goes in the bin whatever the calendar says.
+- Keep raw meat and fish on the bottom shelf, away from ready-to-eat food.
